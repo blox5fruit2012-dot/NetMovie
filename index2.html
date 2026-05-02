@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieHub - Premium Streaming & Shop</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Horror Loading Screen */
+        #horror-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 5000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ff0040;
+            cursor: none;
+        }
+
+        #horror-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .horror-text {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(2rem, 10vw, 8rem);
+            font-weight: 700;
+            text-align: center;
+            text-shadow: 0 0 30px #ff0040;
+            animation: horrorPulse 1.5s infinite;
+            z-index: 10;
+            position: relative;
+        }
+
+        @keyframes horrorPulse {
+            0%, 100% { 
+                transform: scale(1) rotate(-0.5deg);
+                filter: hue-rotate(0deg) drop-shadow(0 0 20px #ff0040);
+            }
+            50% { 
+                transform: scale(1.05) rotate(0.5deg);
+                filter: hue-rotate(30deg) drop-shadow(0 0 40px #ff0040);
+            }
+        }
+
+        .blood-drip {
+            position: absolute;
+            width: 4px;
+            height: 20px;
+            background: #8b0000;
+            border-radius: 0 0 50% 50%;
+            animation: drip 2s infinite;
+        }
+
+        @keyframes drip {
+            0% { transform: translateY(-20px) scaleY(1); opacity: 1; }
+            100% { transform: translateY(100px) scaleY(0.3); opacity: 0; }
+        }
+
+        /* Main Content */
+        .main-content {
+            display: none;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem 5%;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #333;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .shop-btn-header {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .shop-btn-header:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Hero Section */
+        .hero {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 4rem 5%;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            color: #666;
+            max-width: 700px;
+            margin: 0 auto 3rem;
+            line-height: 1.6;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .cta-btn {
+            padding: 18px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.4s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .cta-primary {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .cta-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        /* Ads Section */
+        .ads-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 3rem 5%;
+            margin: 4rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ads-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .ad-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ad-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        }
+
+        .ad-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+        }
+
+        .ad-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff6b6b;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Movies Grid */
+        .movies-section {
+            max-width: 1400px;
+            margin: 0 auto 4rem;
+            padding: 0 5%;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: #333;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .movie-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: all 0.4s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 350px;
+            object-fit: cover;
+            transition: all 0.3s ease;
+        }
+
+        .movie-card:hover .movie-poster {
+            transform: scale(1.05);
+        }
+
+        .movie-info {
+            padding: 1.5rem;
+        }
+
+        .movie-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        .movie-genre {
+            color: #667eea;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .movie-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ff6b6b;
+        }
+
+        /* Floating Elements */
+        .floating-img {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(5deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            .ads-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Horror Loading Screen -->
+    <div id="horror-loader">
+        <canvas id="horror-canvas"></canvas>
+        <div class="horror-text" id="horrorText">MOVIEHUB</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="nav-container">
+                <div class="logo">Movie<span style="color: #667eea;">Hub</span></div>
+                <ul class="nav-links">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#movies">Movies</a></li>
+                    <li><a href="#ads">Deals</a></li>
+                    <li><a href="#shop">Shop</a></li>
+                </ul>
+                <a href="#" class="shop-btn-header" onclick="openWhatsApp()">
+                    <i class="fab fa-whatsapp"></i> Shop Now
+                </a>
+            </div>
+        </header>
+
+        <!-- Hero -->
+        <section class="hero" id="home">
+            <h1>Premium Movies Delivered</h1>
+            <p>Stream unlimited movies, TV shows & series. Shop exclusive merchandise and get instant access through WhatsApp. Best quality, lowest prices guaranteed!</p>
+            <div class="cta-buttons">
+                <a href="#" class="cta-btn cta-primary" onclick="openWhatsApp()">
+                    <i class="fab fa-whatsapp"></i> Shop on WhatsApp
+                </a>
+                <a href="#movies" class="cta-btn cta-secondary">
+                    <i class="fas fa-play"></i> Browse Movies
+                </a>
+            </div>
+        </section>
+
+        <!-- Ads Section -->
+        <section class="ads-section" id="ads">
+            <div class="ads-container">
+                <div class="ad-card">
+                    <div class="ad-badge">HOT DEAL</div>
+                    <img src="https://images.unsplash.com/photo-1489599091523-2e9f3195abef?w=400&h=250&fit=crop" alt="Netflix Deal">
+                    <h3>Netflix Bundle</h3>
+                    <p>3 Months Access + 5 Movies</p>
+                    <div style="font-size: 1.8rem; font-weight: 700; color: #ff6b6b; margin-top: 1rem;">$49.99</div>
+                </div>
+                <div class="ad-card">
+                    <div class="ad-badge">LIMITED</div>
+                    <img src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=250&fit=crop" alt="Action Pack">
+                    <h3>Action Pack</h3>
+                    <p>50+ Hollywood Blockbusters</p>
+                    <div style="font-size: 1.8rem; font-weight: 700; color: #ff6b6b; margin-top: 1rem;">$29.99</div>
+                </div>
+                <div class="ad-card">
+                    <div class="ad-badge">NEW</div>
+                    <img src="https://images.unsplash.com/photo-1489599091584-75d61b3ca3d5?w=400&h=250&fit=crop" alt="Horror Collection">
+                    <h3>Horror Nights</h3>
+                    <p>100+ Scary Movies</p>
+                    <div style="font-size: 1.8rem; font-weight: 700; color: #ff6b6b; margin-top: 1rem;">$19.99</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Movies Section -->
+        <section class="movies-section" id="movies">
+            <h2 class="section-title">Featured Movies</h2>
+            <div class="movies-grid">
+                <div class="movie-card" onclick="buyMovie('Oppenheimer')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1692834493634-2b464f757a86?w=300&h=450&fit=crop" alt="Oppenheimer">
+                    <div class="movie-info">
+                        <div class="movie-title">Oppenheimer</div>
+                        <div class="movie-genre">Drama • Biography</div>
+                        <div class="movie-price">$9.99</div>
+                    </div>
+                </div>
+                <div class="movie-card" onclick="buyMovie('Dune 2')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1649941551419-2dbffc8f7f0b?w=300&h=450&fit=crop" alt="Dune 2">
+                    <div class="movie-info">
+                        <div class="movie-title">Dune: Part Two</div>
+                        <div class="movie-genre">Sci-Fi • Action</div>
+                        <div class="movie-price">$12.99</div>
+                    </div>
+                </div>
+                <div class="movie-card" onclick="buyMovie('Barbie')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1691007142723-5f635f0a8f7e?w=300&h=450&fit=crop" alt="Barbie">
+                    <div class="movie-info">
+                        <div class="movie-title">Barbie</div>
+                        <div class="movie-genre">Comedy • Fantasy</div>
+                        <div class="movie-price">$8.99</div>
+                    </div>
+                </div>
+                <div class="movie-card" onclick="buyMovie('John Wick 4')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1682685795531-4acd564b29fb?w=300&h=450&fit=crop" alt="John Wick 4">
+                    <div class="movie-info">
+                        <div class="movie-title">John Wick 4</div>
+                        <div class="movie-genre">Action • Thriller</div>
+                        <div class="movie-price">$11.99</div>
+                    </div>
+                </div>
+                <div class="movie-card" onclick="buyMovie('Spider-Man')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1611606062826-826389b7f377?w=300&h=450&fit=crop" alt="Spider-Man">
+                    <div class="movie-info">
+                        <div class="movie-title">Spider-Man</div>
+                        <div class="movie-genre">Action • Superhero</div>
+                        <div class="movie-price">$10.99</div>
+                    </div>
+                </div>
+                <div class="movie-card" onclick="buyMovie('Avatar 2')">
+                    <img class="movie-poster" src="https://images.unsplash.com/photo-1674596132456-734bd6d3f1d8?w=300&h=450&fit=crop" alt="Avatar 2">
+                    <div class="movie-info">
+                        <div class="movie-title">Avatar: Way of Water</div>
+                        <div class="movie-genre">Sci-Fi • Adventure</div>
+                        <div class="movie-price">$14.99</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Replace with your WhatsApp number
+        const WHATSAPP_NUMBER = "1234567890"; // CHANGE THIS!
+
+        // Horror Loading Screen
+        let horrorScene, horrorCamera, horrorRenderer, particles = [];
+        let time = 0;
+
+        function initHorrorLoader() {
+            const canvas = document.getElementById('horror-canvas');
+            horrorScene = new THREE.Scene();
+            horrorCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            horrorRenderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                antialias: true,
+                alpha: true 
+            });
+            horrorRenderer.setSize(window.innerWidth, window.innerHeight);
+            horrorRenderer.setClearColor(0x000000, 1);
+
+            horrorCamera.position.z = 5;
+
+            // Create blood particles
+            createBloodParticles();
+            animateHorror();
+        }
+
+        function createBloodParticles() {
+            const particleCount = 200;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 20;
+                positions[i * 3 + 1] = Math.random() * 10;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+
+                velocities[i * 3] = (Math.random() - 0.5) * 0.1;
+                velocities[i * 3 + 1] = -(Math.random() * 0.2 + 0.1);
+                velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.1;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const material = new THREE.PointsMaterial({
+                color: 0x8B0000,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const particleSystem = new THREE.Points(geometry, material);
+            horrorScene.add(particleSystem);
+            particles.push({ system: particleSystem, velocities });
+        }
+
+        function animateHorror() {
+            requestAnimationFrame(animateHorror);
+            time += 0.01;
+
+            // Animate particles
+            particles.forEach(particle => {
+                const positions = particle.system.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i] += particle.velocities[i];
+                    positions[i + 1] += particle.velocities[i + 1];
+                    positions[i + 2] += particle.velocities[i + 2];
+
+                    // Reset particles
+                    if (positions[i + 1] < -10) {
+                        positions[i + 1] = 10;
+                        positions[i] = (Math.random() - 0.5) * 20;
+                        positions[i + 2] = (Math.random() - 0.5) * 20;
+                    }
+                }
+                particle.system.geometry.attributes.position.needsUpdate = true;
+            });
+
+            // Camera shake
+            horrorCamera.position.x = Math.sin(time * 10) * 0.02;
+            horrorCamera.position.y = Math.cos(time * 15) * 0.01;
+
+            horrorRenderer.render(horrorScene, horrorCamera);
+        }
+
+        // Loading Screen Logic
+        window.addEventListener('load', () => {
+            initHorrorLoader();
+            
+            // Hide loader after 4 seconds
+            setTimeout(() => {
+                document.getElementById('horror-loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('horror-loader').style.display = 'none';
+                    document.querySelector('.main-content').style.display = 'block';
+                }, 500);
+            }, 4000);
+
+            // Create blood drips
+            createBloodDrips();
+        });
+
+        function createBloodDrips() {
+            const text = document.getElementById('horrorText');
+            for (let i = 0; i < 15; i++) {
+                setTimeout(() => {
+                    const drip = document.createElement('div');
+                    drip.className = 'blood-drip';
+                    drip.style.left = Math.random() * 100 + '%';
+                    drip.style.animationDelay = Math.random() * 2 + 's';
+                    text.appendChild(drip);
+
+                    setTimeout(() => drip.remove(), 4000);
+                }, i * 200);
+            }
+        }
+
+        // WhatsApp Functions
+        function openWhatsApp() {
+            const message = 'Hi! I want to shop for movies and streaming packages. Please send me your current offers and payment details!';
+            const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappURL, '_blank');
+        }
+
+        function buyMovie(movieName) {
+            playSoundEffect();
+            const message = `Hi! I'm interested in buying "${movieName}". Please send me the download link and payment details!`;
+            const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappURL, '_blank');
+        }
+
+        // Sound Effects
+        function playSoundEffect() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.2);
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // Parallax floating images
+        function createFloatingImages() {
+            const images = [
+                'https://images.unsplash.com/photo-1489599091523-2e9f3195abef?w=200',
+                'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=200'
+            ];
+            
+            images.forEach((src, index) => {
+                const img = document.createElement('img');
+                img.src = src;
+                img.className = 'floating-img';
+                img.style.left = (20 + index * 30) + '%';
+                img.style.top = (10 + index * 20) + '%';
+                img.style.animationDelay = (index * 1) + 's';
+                document.body.appendChild(img);
+            });
+        }
+
+        setTimeout(createFloatingImages, 4500);
+    </script>
+</body>
+</html>
